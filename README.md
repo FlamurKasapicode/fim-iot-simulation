@@ -1,2 +1,3 @@
 # fim-iot-simulation
-Projekti i IOT nga 
+Projekti i IOT nga Flamur Kasapi
+
