@@ -1,3 +1,4 @@
+# FIM IoT Simulation - Development
 print ("hello FIM")
 class Fakullteti:
     def __init__(self,emri,adressa,nr_i_sallave,nr_i_amfiteatrave,nr_i_korridorave):
@@ -18,3 +19,4 @@ class sesors(devices):
         self.salla = salla
         self.device_identifier = device_identifier
         self.current_status = current_status
+# ky koment esht shenuar nga Flamur Kasapi
