@@ -10,18 +10,6 @@ class Fakullteti:
         self.nr_i_korridorave = nr_i_korridorave
 
 
-class Devices:
-    def __init__(self,emri,salla,device_identifier,current_status):
-        self.emri = emri
-        self.salla = salla
-        self.device_identifier = device_identifier
-        self.current_status = current_status
-    def take_scan(self):
-        print(f"temperatura ne  {self.salla.emri} eshte {self.salla.temperatura}")
-        self.current_status = self.salla.temperatura
-
-
-
 def dynamic_temperature (salla,temperature_change):
     if temperature_change == "increase":
         salla.temperatura += r.uniform(0,2)
@@ -35,19 +23,69 @@ def dynamic_temperature (salla,temperature_change):
 
 
 
+class Devices:
+    def __init__(self,emri,salla,device_identifier,current_status):
+        self.emri = emri
+        self.salla = salla
+        self.device_identifier = device_identifier
+        self.current_status = current_status
 
-# class sesors(devices):
-#     def __init__(self,emri,salla,device_identifier,current_status):
-#         self.emri = emri
-#         self.salla = salla
-#         self.device_identifier = device_identifier
-#         self.current_status = current_status
-#
-#
-# class actuators(devices):
-#     def __init__(self,emri,salla,device_identifier,current_status):
-#         self.emri = emri
-#         self.salla = salla
-#         self.device_identifier = device_identifier
-#         self.current_status = current_status
+
+class Sensors(Devices):
+    def take_scan(self):
+        match self.device_identifier:
+            case "thermometer":
+                print (f"the temperature is {self.current_status}  ")
+            case "AirSensor":
+                print (f"the the air quality is is {self.current_status}  ")
+            case "EquipmentSensor":
+                print (f"the equipment is {self.current_status}  ")
+            case "LightSensor":
+                print (f"the light is {self.current_status}  ")
+            case "occupancySensor":
+                print (f"the occupancy is {self.current_status}  ")
+
+class TemperatureSensors(Sensors):
+    pass
+class AirQualitySensors(Sensors):
+    pass
+class EquipmentTemperatureSensors(Sensors):
+    pass
+class OccupancySensors (Sensors):
+    pass
+class LightSensors(Sensors):
+    pass
+
+
+
+class Actuators(Devices):
+    def turn_on(self):
+        self.current_status = True
+    def turn_off(self):
+        self.current_status = False
+class Windows(Actuators):
+    pass
+class SmartLight(Actuators):
+    pass
+class Sprinklers(Actuators):
+    pass
+class VentilationFan (Actuators):
+    pass
+class Projector(Actuators):
+    pass
+class Heaters(Actuators):
+    pass
+
+
+
+
+
+
+
+
+
+
+
+
+
 # ky koment esht shenuar nga Flamur Kasapi

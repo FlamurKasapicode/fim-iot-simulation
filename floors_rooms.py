@@ -6,15 +6,16 @@ class Rooms:
         self.nr_i_sallas = nr_i_salles
         self.temperatura = temperatura
         self.occupancy = occupancy
-        self.devices = []
-    def add_device(self,device):
-        self.devices.append(device)
-    def scan(self):
-        for i in self.devices:
+        self.sensors = []
+        self.actuators = []
+    def add_sensor(self,device):
+        self.sensors.append(device)
+    def scan_sensors(self):
+        for i in self.sensors:
             print (f" {i.emri} is reporting : {i.current_status}")
+    def scan_actuators(self):
+        for i in self.actuators:
+            print (f" {i.emri} is reporting : {i.current_status}")
+    def add_actuator(self,device):
+        self.actuators.append(device)
 
-
-temperature_change = "neutral"
-salla505 = Rooms("salla 505",505,20,0, )
-thermometer505 = Devices("thermometer 505",salla505,"thermometer",0)
-salla505.add_device(thermometer505)
