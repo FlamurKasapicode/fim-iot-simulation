@@ -8,7 +8,7 @@ class Floors:
         self.rooms.append(room)
     def scan(self):
         for i in self.rooms:
-            i.scan()
+            i.scan
 
 
 class Rooms:
