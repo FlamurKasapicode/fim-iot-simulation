@@ -35,7 +35,7 @@ floor1.add_room(salla504)
 
 
 while True:
-    floor1.scan()
+    floor1.scan
     time.sleep(1)
 
 
