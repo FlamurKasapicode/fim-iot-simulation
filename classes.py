@@ -17,7 +17,7 @@ def dynamic_temperature (salla,temperature_change):
         salla.temperatura += r.uniform(-2,0)
     elif temperature_change == "neutral":
         salla.temperatura += r.uniform(-2,2)
-    for i in salla.devices:
+    for i in salla.sensors:
         if i.device_identifier == "thermometer":
             i.current_status = salla.temperatura
 
@@ -29,6 +29,7 @@ class Devices:
         self.salla = salla
         self.device_identifier = device_identifier
         self.current_status = current_status
+        self.is_working = True
 
 
 class Sensors(Devices):
