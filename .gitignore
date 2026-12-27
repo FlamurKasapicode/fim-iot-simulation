@@ -8,3 +8,4 @@ __pycache__/
 
 # PyCharm settings
 .idea/
+results.csv
