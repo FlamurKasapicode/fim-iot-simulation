@@ -1,10 +1,12 @@
-# FIM campus simulator · Stage 2 MQTT integration
+# FIM campus monitoring and automation simulator
 
-Based on Stage 1 by Flamur Kasapi and Ehad Shehu. MQTT integration for Erëza Hamiti's branch, base 9d9abd7. The original Stage 1 guide follows below and describes offline operation.
+The simulator models three floors and six rooms. Python objects generate sensor readings, run automation rules and respond to commands. Eclipse Mosquitto carries MQTT messages between the simulator and a Streamlit dashboard with Plotly charts. The default configuration includes 15 sensors and 9 actuators.
 
-## Windows PowerShell
+Stage 1 simulator by Flamur Kasapi and Ehad Shehu. Stage 2 MQTT integration and evaluation by Erëza Hamiti, dashboard by Greta Hoxha.
 
-Run from the project root. For a new environment use Python 3.10+ and the following commands. Skip creation if .venv exists.
+## Quick start on Windows
+
+Use Python 3.14, the version tested on Windows, and install [Eclipse Mosquitto](https://mosquitto.org/download/) with the Windows service. Open PowerShell in the project root. Create the environment once, then install the pinned packages and run the tests.
 
 ```powershell
 python -m venv .venv
@@ -14,7 +16,44 @@ python -m unittest -v
 Get-Service mosquitto
 ```
 
-Install Eclipse Mosquitto from https://mosquitto.org/download/ with the Windows service. Use one local broker. If the service exists but is stopped, run `Start-Service mosquitto` in an elevated PowerShell window. The default client configuration in config.json uses localhost:1883. For a standalone local demonstration without the service, run the following in a dedicated terminal only when the port is free.
+If the service is stopped, run `Start-Service mosquitto` in an elevated PowerShell window. Use one broker on localhost port 1883. An alternative standalone command is listed below.
+
+### Terminal 1 · Dashboard
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m streamlit run dashboard.py --server.address 127.0.0.1
+```
+
+Open http://127.0.0.1:8501. The dashboard waits for the simulator.
+
+### Terminal 2 · Simulator
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python main.py normal
+```
+
+Check that all six rooms report. Open **Room & controls** and choose **Floor 1 / Room 505 · Lecture Room**. The room type and capacity remain visible even when readings expire. Occupancy, room use and simulated watts come from live room summaries.
+
+## Rooms and configuration
+
+| Floor | Room | Room type | Capacity |
+| --- | --- | --- | --- |
+| 1 | 505 | Lecture Room | 30 |
+| 1 | 504 | Computer Lab | 24 |
+| 2 | 201 | Mechatronics Lab | 20 |
+| 2 | 202 | Electronics Lab | 20 |
+| 3 | 301 | Engineering Workshop | 18 |
+| 3 | 302 | Project Room | 12 |
+
+Each room has a simulator name (`emri`), a number (`nr_i_salles`), a capacity and a dashboard label (`room_type`). A missing or blank type appears as **Unspecified** in the room view. The dashboard uses floor and room number to identify rooms. Changing the label leaves MQTT addresses unchanged. Restart Streamlit and the simulator after editing configuration.
+
+Use `config.json` for 24 devices or the matching files in `configs/` for 18 and 40 devices. Set `simulation.real_seconds` for the time between steps, `sim_minutes` for the simulated time increment and `steps` for the run length. Defaults are 1 second, 5 simulated minutes and 108 steps. Adjust `thresholds` for automation and fault detection.
+
+## Broker options and MQTT checks
+
+For a standalone broker, run the following in a dedicated terminal only when the service is stopped and the port is free.
 
 ```powershell
 & "C:\Program Files\mosquitto\mosquitto.exe" -c .\mosquitto-local.conf -v
@@ -76,41 +115,17 @@ Timing uses perf_counter_ns on one host. MQTT latency starts just before the Pah
 
 Automation response starts immediately after the room sensor update and ends after each automatic actuator transition in that room. It includes warning checks, rule evaluation and earlier changes in the same step. This is software processing time, excluding sensor wait, MQTT round trip and dashboard refresh. P95 uses nearest rank. Each run writes new files and leaves the simulator results.csv unchanged.
 
----
+## Simulation scenarios
 
-# fim-iot-simulation
-Projekti i IOT nga Flamur Kasapi dhe Ehad Shehu
+| Command | Expected behavior |
+| --- | --- |
+| `python main.py normal` | Rooms target 60% occupancy during teaching hours, with breaks at 10:00 and 12:00. |
+| `python main.py high_occupancy` | Rooms target full capacity during teaching hours. |
+| `python main.py sensor_failure --demo` | C505 stops updating and T201 reports an invalid value. |
+| `python main.py equipment_fault --demo` | P505 fails and equipment in room 201 overheats. |
+| `python main.py normal --no-mqtt` | Run only the simulator in the terminal. |
 
-## About
-This is stage 1 of the project. It simulates the technical faculties building with 3 floors, 6 rooms and 24 devices.
-The values of the sensors change depending on how many people are in the room and which devices are on.
-
-## Requirements
-Python 3.10 or newer (because we use match). No other libraries are needed.
-
-## Installation
-    python -m venv .venv
-    .venv\Scripts\activate          (on linux/mac: source .venv/bin/activate)
-
-## Running
-    python main.py                      (normal teaching day)
-    python main.py high_occupancy
-    python main.py sensor_failure
-    python main.py equipment_fault
-
-Stop it with Ctrl+C.
-
-When the simulation finishes, all values are saved to `results.csv` (not if you stop it early).
-
-## Configuration
-Everything is in config.json: rooms, capacity, devices, starting values and thresholds.
-`real_seconds` and `sim_minutes` set the clock (now 1 second = 5 minutes), `steps` is how long it runs.
-
-## Scenarios
-- normal : rooms are at 60% capacity, with breaks at 10:00 and 12:00
-- high_occupancy : rooms are full
-- sensor_failure : the CO2 sensor in 505 stops at 08:30, the thermometer in 201 gives -999 at 08:50
-- equipment_fault : the projector in 505 breaks at 08:30, the equipment in 201 starts overheating at 08:40
+Use Ctrl+C to stop early. Let the simulator finish to write `results.csv`. When messages stop, the dashboard eventually shows devices as offline even if the MQTT broker remains connected.
 
 ## Automation rules
 - ventilation turns on when CO2 is high
@@ -118,25 +133,9 @@ Everything is in config.json: rooms, capacity, devices, starting values and thre
 - projector and equipment turn off when the room is empty for 15 minutes
 - windows and heaters are used for the temperature
 
-## Tests
-    python -m unittest
+## Live demonstration
 
-## Demonstration
-1. Show config.json and the classes
-2. Run the tests
-3. Run normal, then the other scenarios
-
-## Streamlit dashboard
-
-From the repository root with the virtual environment active and Mosquitto running, install the dependencies and run the dashboard in one terminal.
-
-```powershell
-python -m pip install -r requirements.txt
-python -m unittest -v
-python -m streamlit run dashboard.py --server.address 127.0.0.1
-```
-
-Open the displayed local URL. Start `python main.py normal` in another activated terminal. The broker indicator and simulator freshness are separate. Open **Room & controls** and select **Floor 1 / Room 505**. On SL505 switch to MANUAL, wait for confirmation, choose OFF, then return to AUTO. Confirm the effect in the simulator. Use only one controller at a time. The UI shows confirmed states. A rejected or lost command leaves the displayed state unchanged.
+Start both terminals as described above. Select Room 505 under **Room & controls**. On SL505 switch to MANUAL, wait for confirmation, choose OFF, then return to AUTO. Confirm the effect in the simulator. Use only one controller at a time. The UI shows confirmed states. A rejected or lost command leaves the displayed state unchanged.
 
 Run `python main.py sensor_failure --demo` and `python main.py equipment_fault --demo` separately. Inspect Alerts & automation for C505, T201, P505 and E201. History is in memory, limited to 100 valid readings per sensor and 100 recent actions and alert transitions. A missing stream goes offline after four expected intervals (minimum five seconds). Stopping a demo also stops all streams. Start a new Streamlit process between independent experiments for a clean history.
 
