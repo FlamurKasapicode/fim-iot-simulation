@@ -81,7 +81,11 @@ def render():
     st.caption(("🟢 MQTT connected" if m.online else "🔴 Broker disconnected") +
                f"   ·   {len(live)}/{len(m.rooms)} rooms reporting   ·   " +
                ("Simulation "+data[live[0]]["sim_time"] if live else "Waiting for simulator"))
-    if len(live)<len(m.rooms):
+    if not m.online:
+        st.warning("MQTT disconnected. Check the broker. Controls are disabled.")
+    elif not live:
+        st.info("Waiting for room data. Run `python main.py normal` in a separate terminal.")
+    elif len(live)<len(m.rooms):
         st.warning("Totals only include rooms with fresh data. Start python main.py in another terminal.")
     cols = st.columns(5)
     cols[0].metric("People",sum(data[k]["occupancy"] for k in live) if live else "—")
@@ -93,7 +97,8 @@ def render():
         st.error("Malformed message on " + ", ".join(errors))
     issues = [f"{k} · {status[k]}" for k in m.devices if status[k] in ("INVALID","FAULT","OFFLINE")]
     if issues:
-        st.warning("   /   ".join(issues))
+        with st.expander(f"Device status details ({len(issues)})"):
+            st.write("   /   ".join(issues))
     if page == sections[0]:
         for col,f in zip(st.columns(len(set(p[0] for p in m.rooms))),sorted(set(p[0] for p in m.rooms))):
             with col:
@@ -126,6 +131,42 @@ def render():
             st.caption(f"Capacity {capacity} · {status[pair]}")
         devices=[k for k,v in m.devices.items() if v[:2]==pair]
         sensors=[k for k in devices if m.devices[k][3]=="telemetry"]
+        actuators = [k for k in devices if k not in sensors]
+        if actuators:
+            st.subheader("Device controls")
+            st.caption("Select MANUAL to enable ON and OFF. Each card shows the last confirmed state.")
+        names = {"smartlight":"Light", "ventilationfan":"Ventilation fan",
+                 "equipmentswitch":"Equipment switch", "heaters":"Heating",
+                 "window":"Window", "projector":"Projector"}
+        for i,k in enumerate(actuators):
+            if i % 2 == 0:
+                cards = st.columns(min(2, len(actuators)))
+            d = data.get(k, {})
+            valid = m.online and status[k] == "OK"
+            mode = d.get("mode", "—") if valid else "—"
+            kind = m.devices[k][2]
+            with cards[i % 2].container(border=True):
+                title, state = st.columns([3, 2])
+                title.markdown(f"**{names.get(kind, kind.title())}** · {k}")
+                if valid:
+                    value = "ON" if d["value"] else "OFF"
+                    color = "green" if d["value"] else "gray"
+                    badge = "blue" if mode == "AUTO" else "orange"
+                    state.markdown(f":{badge}-badge[{mode}] :{color}-badge[{value}]")
+                else:
+                    state.badge(status[k] if m.online else "Disconnected", color="red")
+                for col,(label,cmd,value) in zip(st.columns([2,1,1], gap="small"),[
+                    ("Switch to MANUAL" if mode=="AUTO" else "Switch to AUTO" if valid else "Mode","SET_MODE","MANUAL" if mode=="AUTO" else "AUTO"),
+                    ("ON","SET",True),("OFF","SET",False)]):
+                    if col.button(label,width="stretch",key=f"{k}-{label}",disabled=not valid or (cmd=="SET" and mode!="MANUAL")):
+                        try:
+                            m.send(k,cmd,value)
+                            st.toast(f"{k} · request sent")
+                        except ConnectionError as exc:
+                            st.error(str(exc))
+                reason = table_row(d, "reason")["Reason"]
+                st.caption(f'Last command · {d.get("last_command") or "—"} · {reason}')
+        st.subheader("Sensor history")
         labels={"thermometer":"Temperature","lightsensor":"Light","airsensor":"CO₂",
                 "occupancysensor":"Occupancy","equipmentsensor":"Equipment temperature"}
         for i,k in enumerate(sensors):
@@ -149,27 +190,7 @@ def render():
                                       xaxis_tickformat="%H:%M:%S",yaxis_title=unit)
                     st.plotly_chart(fig,key="chart_"+k,config={"displayModeBar":False})
         st.caption("Last 100 valid measurements per sensor · UTC")
-        st.subheader("Device controls")
-        st.caption("Switch to MANUAL first. State is updated only after the simulator responds.")
-        for k in devices:
-            if k in sensors:
-                continue
-            d=data.get(k,{})
-            valid=m.online and status[k]=="OK"
-            mode=d.get("mode","—")
-            with st.container(border=True):
-                st.write(f'**{k} · {m.devices[k][2]}**  /  {mode}  /  '+
-                         (("ON" if d["value"] else "OFF") if valid else status[k]))
-                st.caption(f'Last command: {d.get("last_command") or "—"} · {d.get("reason","—")}')
-                for col,(label,cmd,value) in zip(st.columns(3),[
-                    ("Switch to MANUAL" if mode=="AUTO" else "Switch to AUTO","SET_MODE","MANUAL" if mode=="AUTO" else "AUTO"),
-                    ("ON","SET",True),("OFF","SET",False)]):
-                    if col.button(label,key=f"{k}-{label}",disabled=not valid or (cmd=="SET" and mode!="MANUAL")):
-                        try:
-                            m.send(k,cmd,value)
-                            st.toast(f"{k} · request sent")
-                        except ConnectionError as exc:
-                            st.error(str(exc))
+
     else:
         for title,rows,fields in [
             ("Active alerts",alerts,"severity floor room device_id reason value threshold timestamp"),
