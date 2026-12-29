@@ -1,0 +1,186 @@
+import os
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+
+import plotly.graph_objects as go
+import streamlit as st
+from dashboard_data import Monitor
+
+st.set_page_config(page_title="FIM | Campus monitoring",layout="wide")
+st.markdown("""<style>.block-container{max-width:1380px;padding-top:3.5rem}
+[data-testid="stMetric"]{border:1px solid #8396a533;border-top:3px solid #14a89b;
+border-radius:10px;padding:10px 16px;background:#8396a50a}
+[data-testid="stMetricValue"]{font-size:1.8rem;font-weight:600}
+[data-testid="stHeading"] h1{font-size:2rem;padding:0 0 .3rem}
+[data-testid="stHeading"] h3{font-size:1.25rem;padding:.3rem 0}
+[data-testid="stVerticalBlock"]{gap:.8rem}
+h1,h2,h3{letter-spacing:-.035em}</style>""",unsafe_allow_html=True)
+
+
+@st.cache_resource
+def observer(path):
+    return Monitor(json.loads(Path(path).read_text(encoding="utf-8"))).start()
+
+
+def room_name(pair):
+    name = m.rooms[pair][0]
+    if name.lower() == f"salla {pair[1]}":
+        return f"Room {pair[1]}"
+    return f"{pair[1]} · {name.split('(')[-1].rstrip(')').title()}"
+
+
+def table_row(row, fields):
+    result = {}
+    for field in fields.split():
+        value = row.get(field)
+        label = {"changed_at":"Time (UTC)", "timestamp":"Time (UTC)",
+                 "device_id":"Device", "last_command":"Command"}.get(field,field.title())
+        if field in ("timestamp","changed_at") and value:
+            try:
+                value = datetime.fromisoformat(value.replace("Z","+00:00")).astimezone(
+                    timezone.utc).strftime("%H:%M:%S")
+            except (ValueError, AttributeError):
+                value = "—"
+        elif field == "active":
+            value = "Active" if value else "Cleared"
+        elif isinstance(value,bool):
+            value = "ON" if value else "OFF"
+        elif field in ("value","threshold") and isinstance(value,(float,int)):
+            reason = row.get("reason","").lower()
+            unit = (" min" if "minutes" in reason else
+                    {"airsensor":" ppm","thermometer":" °C","equipmentsensor":" °C",
+                     "lightsensor":" lx"}.get(row.get("device_type"),""))
+            value = f"{value:,.1f}".removesuffix(".0")+unit
+        elif field == "reason" and isinstance(value,str):
+            value = value.replace("co2","CO₂").replace("CO2","CO₂")
+            value = value[:1].upper()+value[1:]
+        result[label] = "—" if value is None else value
+    return result
+
+
+config_path = os.getenv("FIM_CONFIG","config.json")
+limits = json.loads(Path(config_path).read_text(encoding="utf-8"))["thresholds"]
+m = observer(config_path)
+st.caption("FIM   /   TECHNICAL FACULTIES CAMPUS")
+st.title("Campus monitoring")
+sections = ["Building overview","Room & controls","Alerts & automation"]
+page = st.radio("View", sections, horizontal=True, label_visibility="collapsed")
+if page == sections[1]:
+    pair = st.selectbox("Floor and room",list(m.rooms),
+        format_func=lambda p:f"Floor {p[0]}  /  {room_name(p)}")
+    floor,room = pair
+
+
+@st.fragment(run_every=1)
+def render():
+    status,data,history,alerts,actions,events,errors = m.snapshot()
+    live = [k for k in m.rooms if status[k]=="OK"]
+    offline = [k for k in m.devices if status[k]=="OFFLINE"]
+    active = [k for k in m.devices if status[k]=="OK" and data[k].get("value") is True]
+    st.caption(("🟢 MQTT connected" if m.online else "🔴 Broker disconnected") +
+               f"   ·   {len(live)}/{len(m.rooms)} rooms reporting   ·   " +
+               ("Simulation "+data[live[0]]["sim_time"] if live else "Waiting for simulator"))
+    if len(live)<len(m.rooms):
+        st.warning("Totals only include rooms with fresh data. Start python main.py in another terminal.")
+    cols = st.columns(5)
+    cols[0].metric("People",sum(data[k]["occupancy"] for k in live) if live else "—")
+    cols[1].metric("Simulated power",f'{sum(data[k]["power_w"] for k in live):,} W' if live else "—")
+    cols[2].metric("Devices on",len(active) if live else "—")
+    cols[3].metric("Active alerts",len(alerts))
+    cols[4].metric("Offline",len(offline))
+    if errors:
+        st.error("Malformed message on " + ", ".join(errors))
+    issues = [f"{k} · {status[k]}" for k in m.devices if status[k] in ("INVALID","FAULT","OFFLINE")]
+    if issues:
+        st.warning("   /   ".join(issues))
+    if page == sections[0]:
+        for col,f in zip(st.columns(len(set(p[0] for p in m.rooms))),sorted(set(p[0] for p in m.rooms))):
+            with col:
+                st.subheader(f"Floor {f}")
+                for p,(name,capacity) in m.rooms.items():
+                    if p[0]!=f:
+                        continue
+                    with st.container(border=True):
+                        st.markdown(f"**{room_name(p)}**")
+                        for alert in alerts:
+                            if (alert["floor"],alert["room"]) == p:
+                                st.badge(f'{alert["device_id"]} · {alert["reason"]}',
+                                         color="red" if alert["severity"]=="CRITICAL" else "orange")
+                        if p in live:
+                            d=data[p]
+                            st.write(f'{d["occupancy"]}/{capacity} people  ·  {d["power_w"]} W')
+                            st.progress(d["occupancy"]/capacity)
+                            st.caption(("Occupied" if d["occupancy"] else "Empty")+"  ·  On: "+
+                                (", ".join(k for k in active if m.devices[k][:2]==p) or "—"))
+                        else:
+                            st.caption(status[p])
+    elif page == sections[1]:
+        name,capacity=m.rooms[pair]
+        st.subheader(room_name(pair))
+        if pair in live:
+            d=data[pair]
+            st.write(f'{d["occupancy"]}/{capacity} people · {d["power_w"]} W · '+
+                     ("Occupied" if d["occupancy"] else "Empty"))
+        else:
+            st.caption(f"Capacity {capacity} · {status[pair]}")
+        devices=[k for k,v in m.devices.items() if v[:2]==pair]
+        sensors=[k for k in devices if m.devices[k][3]=="telemetry"]
+        labels={"thermometer":"Temperature","lightsensor":"Light","airsensor":"CO₂",
+                "occupancysensor":"Occupancy","equipmentsensor":"Equipment temperature"}
+        for i,k in enumerate(sensors):
+            if i%2==0:
+                cols=st.columns(2)
+            with cols[i%2]:
+                d=data.get(k,{})
+                unit = "°C" if d.get("unit")=="C" else d.get("unit","")
+                precision = 0 if unit in ("people","lux") else 1
+                value=f'{d["value"]:.{precision}f} {unit}' if status[k]=="OK" else status[k]
+                st.markdown(f'**{labels.get(m.devices[k][2],k)} · {k}**　{value}')
+                if history.get(k):
+                    x,y=zip(*history[k])
+                    fig=go.Figure(go.Scatter(x=x,y=y,mode="lines+markers",line_color="#09988a",marker_size=4))
+                    threshold = {"airsensor":"co2_high","equipmentsensor":"equipment_max"}.get(m.devices[k][2])
+                    if threshold:
+                        limit = limits[threshold]
+                        fig.add_hline(y=limit,line_dash="dash",line_color="#ee9f33",
+                                      annotation_text=f"{limit} {unit}",annotation_position="top left")
+                    fig.update_layout(height=210,margin=dict(t=20,l=5,b=5,r=10),
+                                      xaxis_tickformat="%H:%M:%S",yaxis_title=unit)
+                    st.plotly_chart(fig,key="chart_"+k,config={"displayModeBar":False})
+        st.caption("Last 100 valid measurements per sensor · UTC")
+        st.subheader("Device controls")
+        st.caption("Switch to MANUAL first. State is updated only after the simulator responds.")
+        for k in devices:
+            if k in sensors:
+                continue
+            d=data.get(k,{})
+            valid=m.online and status[k]=="OK"
+            mode=d.get("mode","—")
+            with st.container(border=True):
+                st.write(f'**{k} · {m.devices[k][2]}**  /  {mode}  /  '+
+                         (("ON" if d["value"] else "OFF") if valid else status[k]))
+                st.caption(f'Last command: {d.get("last_command") or "—"} · {d.get("reason","—")}')
+                for col,(label,cmd,value) in zip(st.columns(3),[
+                    ("Switch to MANUAL" if mode=="AUTO" else "Switch to AUTO","SET_MODE","MANUAL" if mode=="AUTO" else "AUTO"),
+                    ("ON","SET",True),("OFF","SET",False)]):
+                    if col.button(label,key=f"{k}-{label}",disabled=not valid or (cmd=="SET" and mode!="MANUAL")):
+                        try:
+                            m.send(k,cmd,value)
+                            st.toast(f"{k} · request sent")
+                        except ConnectionError as exc:
+                            st.error(str(exc))
+    else:
+        for title,rows,fields in [
+            ("Active alerts",alerts,"severity floor room device_id reason value threshold timestamp"),
+            ("Recent automatic actions",[d for d in actions if d["source"]=="automation"],
+             "changed_at floor room device_id last_command value reason"),
+            ("Alert history",events,"timestamp active severity floor room device_id reason value threshold")]:
+            st.subheader(title)
+            if rows:
+                st.dataframe([table_row(d,fields) for d in rows],hide_index=True)
+            else:
+                st.caption("No entries yet.")
+
+
+render()
