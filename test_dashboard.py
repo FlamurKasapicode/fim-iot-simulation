@@ -11,6 +11,24 @@ class DashboardTests(unittest.TestCase):
         self.m = Monitor(load_config("config.json"))
         self.topic = "campus/1/505/thermometer/T505/telemetry"
 
+    def test_room_types_across_configurations(self):
+        expected = {(1, 505): "Lecture Room", (1, 504): "Computer Lab",
+                    (2, 201): "Mechatronics Lab", (2, 202): "Electronics Lab",
+                    (3, 301): "Engineering Workshop", (3, 302): "Project Room"}
+        for path in ("config.json", "configs/devices_18.json", "configs/devices_40.json"):
+            with self.subTest(path=path):
+                monitor = Monitor(load_config(path))
+                self.assertEqual(monitor.room_types, expected)
+                self.assertEqual(monitor.rooms[(1, 505)][1], 30)
+
+    def test_optional_room_type(self):
+        config = load_config("config.json")
+        room = config["floors"][0]["rooms"][0]
+        room.pop("room_type")
+        self.assertEqual(Monitor(config).room_types[(1, 505)], "Unspecified")
+        room["room_type"] = "  Seminar Room  "
+        self.assertEqual(Monitor(config).room_types[(1, 505)], "Seminar Room")
+
     def sample(self, seq):
         self.m.receive(self.topic,telemetry_message("T505","thermometer",1,505,21,"C",seq))
 

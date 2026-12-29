@@ -39,6 +39,7 @@
         {
           "emri": "salla 505",
           "nr_i_salles": 505,
+          "room_type": "Lecture Room",
           "capacity": 30,
           "temperatura": 20,
           "occupancy": 0,
@@ -84,6 +85,7 @@
         {
           "emri": "salla 504 (computer lab)",
           "nr_i_salles": 504,
+          "room_type": "Computer Lab",
           "capacity": 24,
           "temperatura": 20,
           "occupancy": 0,
@@ -109,6 +111,7 @@
         {
           "emri": "mechatronics lab",
           "nr_i_salles": 201,
+          "room_type": "Mechatronics Lab",
           "capacity": 20,
           "temperatura": 20,
           "occupancy": 0,
@@ -139,6 +142,7 @@
         {
           "emri": "electronics lab",
           "nr_i_salles": 202,
+          "room_type": "Electronics Lab",
           "capacity": 20,
           "temperatura": 20,
           "occupancy": 0,
@@ -159,6 +163,7 @@
         {
           "emri": "engineering workshop",
           "nr_i_salles": 301,
+          "room_type": "Engineering Workshop",
           "capacity": 18,
           "temperatura": 20,
           "occupancy": 0,
@@ -184,6 +189,7 @@
         {
           "emri": "project room",
           "nr_i_salles": 302,
+          "room_type": "Project Room",
           "capacity": 12,
           "temperatura": 20,
           "occupancy": 0,

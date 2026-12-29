@@ -24,7 +24,14 @@ class Monitor:
         self.started = time.monotonic()
         self.online = False
         self.rooms, self.devices, self.routes = {}, {}, {}
-        for f in load_building(config).floors:
+        building = load_building(config)
+        self.room_types = {}
+        for floor in config["floors"]:
+            for room in floor["rooms"]:
+                key = (floor["floor_number"], room["nr_i_salles"])
+                label = room.get("room_type")
+                self.room_types[key] = (label.strip() if isinstance(label, str) else "") or "Unspecified"
+        for f in building.floors:
             for room in f.rooms:
                 pair = f.floor_number, room.nr_i_salles
                 self.rooms[pair] = (room.emri, room.capacity)

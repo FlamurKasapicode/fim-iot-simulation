@@ -24,10 +24,10 @@ def observer(path):
 
 
 def room_name(pair):
-    name = m.rooms[pair][0]
-    if name.lower() == f"salla {pair[1]}":
-        return f"Room {pair[1]}"
-    return f"{pair[1]} · {name.split('(')[-1].rstrip(')').title()}"
+    label = m.room_types[pair]
+    if label == "Unspecified":
+        label = m.rooms[pair][0]
+    return f"Room {pair[1]} · {label}"
 
 
 def table_row(row, fields):
@@ -122,13 +122,14 @@ def render():
                             st.caption(status[p])
     elif page == sections[1]:
         name,capacity=m.rooms[pair]
-        st.subheader(room_name(pair))
+        st.subheader(f"Room {room}")
+        st.caption(f"Room type · {m.room_types[pair]}   |   Capacity · {capacity} people")
         if pair in live:
             d=data[pair]
             st.write(f'{d["occupancy"]}/{capacity} people · {d["power_w"]} W · '+
                      ("Occupied" if d["occupancy"] else "Empty"))
         else:
-            st.caption(f"Capacity {capacity} · {status[pair]}")
+            st.caption(f"Room status · {status[pair]}")
         devices=[k for k,v in m.devices.items() if v[:2]==pair]
         sensors=[k for k in devices if m.devices[k][3]=="telemetry"]
         actuators = [k for k in devices if k not in sensors]
