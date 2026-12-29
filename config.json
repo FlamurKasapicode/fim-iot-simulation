@@ -1,5 +1,19 @@
 {
   "building": "FIM",
+  "simulated_watts": {
+    "smartlight": 40,
+    "ventilationfan": 75,
+    "projector": 250,
+    "equipmentswitch": 500,
+    "heaters": 1500,
+    "window": 0
+  },
+  "mqtt": {
+    "enabled": true,
+    "host": "localhost",
+    "port": 1883,
+    "publish_every_steps": 1
+  },
   "simulation": {
     "real_seconds": 1,
     "sim_minutes": 5,

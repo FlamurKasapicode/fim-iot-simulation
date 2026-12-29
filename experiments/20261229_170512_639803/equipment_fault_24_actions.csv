@@ -1,0 +1,16 @@
+step,sim_time,id,value,reason,response_ms
+0,08:00,SL505,True,it is dark,0.0345
+0,08:00,P505,True,people are in the room,0.1494
+0,08:00,ES201,True,people are in the room,0.0154
+0,08:00,SL301,True,it is dark,0.0173
+0,08:00,ES301,True,people are in the room,0.0799
+5,08:25,V505,True,co2 is high,0.1142
+7,08:35,V504,True,co2 is high,0.0787
+11,08:55,ES201,False,the equipment is too hot,0.0721
+12,09:00,SL505,False,there is enough light,0.0703
+12,09:00,SL301,False,there is enough light,0.0353
+13,09:05,V504,False,co2 is normal,0.0524
+17,09:25,V504,True,co2 is high,0.0456
+18,09:30,V505,False,co2 is normal,0.0523
+21,09:45,V505,True,co2 is high,0.0489
+23,09:55,V504,False,co2 is normal,0.0263

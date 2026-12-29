@@ -71,6 +71,22 @@ class LightSensors(Sensors):
 
 
 class Actuators(Devices):
+    mode = "AUTO"
+    source = "simulator"
+    reason = "Initial state"
+    last_command = None
+    last_manual = None
+    last_payload = None
+    changed_at = None
+
+    def record(self, command, source, reason):
+        from datetime import datetime, timezone
+        self.last_command = command
+        self.source = source
+        self.reason = reason
+        self.changed_at = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
     def turn_on(self):
         if self.is_working:
             self.current_status = True
