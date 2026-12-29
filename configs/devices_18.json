@@ -1,0 +1,202 @@
+{
+  "building": "FIM",
+  "simulated_watts": {
+    "smartlight": 40,
+    "ventilationfan": 75,
+    "projector": 250,
+    "equipmentswitch": 500,
+    "heaters": 1500,
+    "window": 0
+  },
+  "mqtt": {
+    "enabled": true,
+    "host": "localhost",
+    "port": 1883,
+    "publish_every_steps": 1
+  },
+  "simulation": {
+    "real_seconds": 1,
+    "sim_minutes": 5,
+    "start_hour": 8,
+    "steps": 108,
+    "outside_temperature": 15
+  },
+  "thresholds": {
+    "co2_high": 1000,
+    "co2_low": 700,
+    "light_low": 300,
+    "light_high": 800,
+    "temperature_low": 18,
+    "temperature_high": 24,
+    "equipment_max": 70,
+    "empty_minutes": 15,
+    "stale_minutes": 15
+  },
+  "floors": [
+    {
+      "floor_number": 1,
+      "rooms": [
+        {
+          "emri": "salla 505",
+          "nr_i_salles": 505,
+          "capacity": 30,
+          "temperatura": 20,
+          "occupancy": 0,
+          "co2": 420,
+          "devices": [
+            {
+              "type": "thermometer",
+              "id": "T505",
+              "value": 20
+            },
+            {
+              "type": "airsensor",
+              "id": "C505",
+              "value": 420
+            },
+            {
+              "type": "occupancysensor",
+              "id": "O505",
+              "value": 0
+            },
+            {
+              "type": "lightsensor",
+              "id": "L505",
+              "value": 150
+            },
+            {
+              "type": "smartlight",
+              "id": "SL505",
+              "value": false
+            },
+            {
+              "type": "ventilationfan",
+              "id": "V505",
+              "value": false
+            },
+            {
+              "type": "projector",
+              "id": "P505",
+              "value": false
+            }
+          ]
+        },
+        {
+          "emri": "salla 504 (computer lab)",
+          "nr_i_salles": 504,
+          "capacity": 24,
+          "temperatura": 20,
+          "occupancy": 0,
+          "co2": 420,
+          "devices": [
+            {
+              "type": "airsensor",
+              "id": "C504",
+              "value": 420
+            },
+            {
+              "type": "ventilationfan",
+              "id": "V504",
+              "value": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "floor_number": 2,
+      "rooms": [
+        {
+          "emri": "mechatronics lab",
+          "nr_i_salles": 201,
+          "capacity": 20,
+          "temperatura": 20,
+          "occupancy": 0,
+          "co2": 420,
+          "devices": [
+            {
+              "type": "thermometer",
+              "id": "T201",
+              "value": 20
+            },
+            {
+              "type": "occupancysensor",
+              "id": "O201",
+              "value": 0
+            },
+            {
+              "type": "equipmentsensor",
+              "id": "E201",
+              "value": 25
+            },
+            {
+              "type": "equipmentswitch",
+              "id": "ES201",
+              "value": false
+            }
+          ]
+        },
+        {
+          "emri": "electronics lab",
+          "nr_i_salles": 202,
+          "capacity": 20,
+          "temperatura": 20,
+          "occupancy": 0,
+          "co2": 420,
+          "devices": [
+            {
+              "type": "equipmentsensor",
+              "id": "E202",
+              "value": 25
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "floor_number": 3,
+      "rooms": [
+        {
+          "emri": "engineering workshop",
+          "nr_i_salles": 301,
+          "capacity": 18,
+          "temperatura": 20,
+          "occupancy": 0,
+          "co2": 420,
+          "devices": [
+            {
+              "type": "thermometer",
+              "id": "T301",
+              "value": 20
+            },
+            {
+              "type": "smartlight",
+              "id": "SL301",
+              "value": false
+            },
+            {
+              "type": "equipmentswitch",
+              "id": "ES301",
+              "value": false
+            }
+          ]
+        },
+        {
+          "emri": "project room",
+          "nr_i_salles": 302,
+          "capacity": 12,
+          "temperatura": 20,
+          "occupancy": 0,
+          "co2": 420,
+          "devices": [
+            {
+              "type": "thermometer",
+              "id": "T302",
+              "value": 20
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+step,sim_time,id,value,reason,response_ms
+0,08:00,SL505,True,it is dark,0.0552
+0,08:00,P505,True,people are in the room,0.2026
+0,08:00,SL504,True,it is dark,0.0365
+0,08:00,P504,True,people are in the room,0.1657
+0,08:00,ES201,True,people are in the room,0.0483
+0,08:00,SL301,True,it is dark,0.0371
+0,08:00,ES301,True,people are in the room,0.1878
+0,08:00,SL302,True,it is dark,0.0385
+5,08:25,V505,True,co2 is high,0.0989
+7,08:35,V504,True,co2 is high,0.0322
+7,08:35,V201,True,co2 is high,0.0349
+7,08:35,V202,True,co2 is high,0.0231
+9,08:45,V301,True,co2 is high,0.0261
+12,09:00,SL505,False,there is enough light,0.1126
+12,09:00,SL504,False,there is enough light,0.0782
+12,09:00,V201,False,co2 is normal,0.0835
+12,09:00,V202,False,co2 is normal,0.0646
+12,09:00,SL301,False,there is enough light,0.0851
+12,09:00,SL302,False,there is enough light,0.0608
+13,09:05,V504,False,co2 is normal,0.0266
+13,09:05,V301,False,co2 is normal,0.0197
+17,09:25,V504,True,co2 is high,0.0987
+17,09:25,V201,True,co2 is high,0.0799
+17,09:25,V202,True,co2 is high,0.0602
+18,09:30,V505,False,co2 is normal,0.0857
+19,09:35,V301,True,co2 is high,0.0825
+21,09:45,V505,True,co2 is high,0.0997
+22,09:50,V201,False,co2 is normal,0.1335
+22,09:50,V202,False,co2 is normal,0.0656
+23,09:55,V504,False,co2 is normal,0.0847
+23,09:55,V301,False,co2 is normal,0.0722
+26,10:10,V505,False,co2 is normal,0.102
+27,10:15,ES301,False,the room is empty,0.0893
+28,10:20,ES201,False,the room is empty,0.0921
+29,10:25,P505,False,the room is empty,0.1098
+29,10:25,P504,False,the room is empty,0.0929

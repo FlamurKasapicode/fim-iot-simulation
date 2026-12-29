@@ -35,9 +35,13 @@ def turn(salla,device_identifier,on,reason,force=False):
     device.record("SET", "automation", reason)
     if on:
         device.turn_on()
+        if getattr(salla, "on_change", None):
+            salla.on_change(device, reason)
         print (f"AUTO: {device.emri} turned on because {reason}")
     else:
         device.turn_off()
+        if getattr(salla, "on_change", None):
+            salla.on_change(device, reason)
         print (f"AUTO: {device.emri} turned off because {reason}")
 
 

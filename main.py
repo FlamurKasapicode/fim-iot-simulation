@@ -14,6 +14,8 @@ def simulation_step(building,clock,scenario,step,config):
         target = occupancy_target(scenario,salla,clock.minutes)
         salla.update(target,clock.sim_minutes,clock.minutes,clock.hour(),
                      config["simulation"]["outside_temperature"])
+        if getattr(salla, "on_sample", None):
+            salla.on_sample()
         check_warnings(salla,clock.minutes,thresholds)
         apply_rules(salla,thresholds)
 

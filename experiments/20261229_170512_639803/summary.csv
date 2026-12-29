@@ -1,0 +1,4 @@
+devices,steps,sent,received,missing,telemetry_n,mqtt_mean_ms,mqtt_p95_ms,actions_n,automation_mean_ms,automation_p95_ms,elapsed_s,messages_per_s,seed,target_interval_s
+18,30,730,730,0,330,6.920635,18.2631,16,0.052913,0.1206,30.015,24.32,42,1.0
+24,30,910,910,0,450,11.906416,25.1466,18,0.129244,0.5659,30.017,30.32,42,1.0
+40,30,1402,1402,0,750,16.605471,37.8971,36,0.079633,0.1878,30.017,46.71,42,1.0

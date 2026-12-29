@@ -4,6 +4,7 @@ from queue import Empty
 from time import monotonic
 
 from mqtt_topics import command_topic
+from room_summary import room_summary
 
 
 class CampusBridge:
@@ -14,6 +15,8 @@ class CampusBridge:
         self.period = self.settings["publish_every_steps"]
         if type(self.period) is not int or self.period < 1:
             raise ValueError("publish_every_steps must be a positive integer")
+        self.watts = config.get("simulated_watts", {})
+        self.rooms = [(f.floor_number, r) for f in building.floors for r in f.rooms]
         self.devices = []
         self.targets = {}
         self.previous = {}
@@ -125,6 +128,10 @@ class CampusBridge:
                 self.state(key, dev, due)
                 fault = None if dev.is_working else ("CRITICAL", "Actuator fault", None, None)
                 self.alarm(key, fault, due)
+        if due:
+            for floor, room in self.rooms:
+                topic, payload = room_summary(floor, room, clock, self.watts)
+                self.pending.append(self.manager.publish(topic, payload))
         # Bound the wait for the entire batch, not for each device.
         deadline = monotonic() + 3
         pending, self.pending = self.pending, []

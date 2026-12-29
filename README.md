@@ -55,9 +55,26 @@ Example for V505: publish SET_MODE with "MANUAL" to `campus/1/505/ventilationfan
 
 In config.json set mqtt.publish_every_steps to a positive integer. A value of 1 publishes on every step. State changes, fault transitions and recovery can publish sooner. The interval includes processing time. Set mqtt.enabled to false or use --no-mqtt for Stage 1. Use --config followed by another JSON path to change the building. The supplied tests expect the original 24 devices.
 
-## Scope
+## Room totals and evaluation
 
-This snapshot covers the simulator and MQTT bridge. Dashboard, power estimates, building-wide occupancy for rooms without occupancy sensors, measured 18/24/40 comparisons and the report remain separate work. The demo keeps all 24 devices so both fault scenarios still work.
+Each floor and room publishes one additional JSON summary on `campus/{floor}/{room}/room/{room}/summary` per publication interval. Sum the latest summary per distinct (floor, room) for building occupancy and simulated watts. Do not also sum occupancy sensors. These are model values including rooms without dedicated occupancy sensors. Use the model name, capacity, occupied flag and sim_time for room selection. Exclude stale summaries from live totals and flag partial coverage.
+
+The simulated_watts table assigns example loads in W per active, healthy device. Lights 40, fan 75, projector 250, equipment 500, heater 1500, window 0. Standby, moving-window consumption and sensor power are excluded. These illustrative assumptions are editable and are not physical measurements.
+
+Run the tests, then stop other simulators, command sources and dashboards. Leave the broker running on 127.0.0.1:1883.
+
+```powershell
+python -m unittest -v
+python evaluate.py
+```
+
+The script verifies received C505, T201, P505 and E201 alerts on two accelerated runs. Then it compares six rooms with 18, 24 and 40 devices. Use config.json for 24 and configs/devices_18.json or configs/devices_40.json for the alternatives. For example, run `python main.py --config configs/devices_40.json --demo` separately.
+
+Each experiment has a unique folder under experiments. Keep summary.csv, comparison.html and the action, alert and message CSV files for the selected run. Run with --steps 60 for a longer sample. The --interval argument sets target seconds per cycle (default 1). Each normal run starts at 08:00 with five simulated minutes per step, fixed seed 42, one publication per step and a 30-step default. The three cases have different device mixes and action counts. Repeat runs to assess variability. First samples include startup effects. The observations are local and do not establish a universal capacity limit.
+
+Timing uses perf_counter_ns on one host. MQTT latency starts just before the Paho publication call and ends at the separate subscriber callback. The summary uses telemetry only. Total message counts include states, room summaries and alerts. Match the first receipt by topic and exact payload. A message still missing two seconds after batch publication is counted as missing and excluded from latency statistics. Throughput includes pacing and is not the saturation rate.
+
+Automation response starts immediately after the room sensor update and ends after each automatic actuator transition in that room. It includes warning checks, rule evaluation and earlier changes in the same step. This is software processing time, excluding sensor wait, MQTT round trip and dashboard refresh. P95 uses nearest rank. Each run writes new files and leaves the simulator results.csv unchanged.
 
 ---
 
