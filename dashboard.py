@@ -5,7 +5,7 @@ from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
-from dashboard_data import Monitor, room_csv
+from dashboard_data import Monitor, room_csv, filter_events
 
 st.set_page_config(page_title="FIM | Campus monitoring",layout="wide")
 st.markdown("""<style>.block-container{max-width:1380px;padding-top:3.5rem}
@@ -35,7 +35,7 @@ def table_row(row, fields):
     for field in fields.split():
         value = row.get(field)
         label = {"changed_at":"Time (UTC)", "timestamp":"Time (UTC)",
-                 "device_id":"Device", "last_command":"Command"}.get(field,field.title())
+                 "device_id":"Device", "last_command":"Command", "active":"Event"}.get(field,field.title())
         if field in ("timestamp","changed_at") and value:
             try:
                 value = datetime.fromisoformat(value.replace("Z","+00:00")).astimezone(
@@ -43,7 +43,7 @@ def table_row(row, fields):
             except (ValueError, AttributeError):
                 value = "—"
         elif field == "active":
-            value = "Active" if value else "Cleared"
+            value = "Triggered" if value else "Cleared"
         elif isinstance(value,bool):
             value = "ON" if value else "OFF"
         elif field in ("value","threshold") and isinstance(value,(float,int)):
@@ -203,13 +203,33 @@ def render():
         for title,rows,fields in [
             ("Active alerts",alerts,"severity floor room device_id reason value threshold timestamp"),
             ("Recent automatic actions",[d for d in actions if d["source"]=="automation"],
-             "changed_at floor room device_id last_command value reason"),
-            ("Alert history",events,"timestamp active severity floor room device_id reason value threshold")]:
+             "changed_at floor room device_id last_command value reason")]:
             st.subheader(title)
             if rows:
                 st.dataframe([table_row(d,fields) for d in rows],hide_index=True)
             else:
                 st.caption("No entries yet.")
+
+        st.subheader("Alert history")
+        st.caption("Filters apply only to the last 100 events. Active alerts above cover all rooms.")
+        rooms, levels, changes = st.columns([2, 1, 1])
+        locations = {"All rooms": None}
+        locations.update({f"Floor {p[0]} / {room_name(p)}": p for p in m.rooms})
+        scope = rooms.selectbox("Floor and room", list(locations), key="history_room")
+        level = levels.selectbox("Severity", ["All levels", "WARNING", "CRITICAL"],
+                                 key="history_level")
+        transitions = {"All events": None, "Triggered": True, "Cleared": False}
+        change = changes.selectbox("Event", list(transitions), key="history_event")
+        matching = filter_events(events, locations[scope],
+                                 None if level == "All levels" else level, transitions[change])
+        st.caption(f"Showing {len(matching)} of {len(events)} events · newest first")
+        if matching:
+            fields = "timestamp active severity floor room device_id reason value threshold"
+            st.dataframe([table_row(event, fields) for event in matching], hide_index=True)
+        elif events:
+            st.info("No events match these filters.")
+        else:
+            st.caption("No alert events recorded yet.")
 
 
 render()

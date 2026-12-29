@@ -171,3 +171,13 @@ def room_csv(pair, devices, history):
     for row in sorted(rows, key=lambda r: (r[0], r[3])):
         writer.writerow(map(cell, row))
     return output.getvalue().encode("utf-8-sig")
+
+
+def filter_events(events, location=None, severity=None, active=None):
+    """Filter history by transition, preserving newest-first order."""
+    return [
+        event for event in events
+        if (location is None or (event["floor"], event["room"]) == location)
+        and (severity is None or event["severity"] == severity)
+        and (active is None or event["active"] is active)
+    ]

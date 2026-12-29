@@ -1,7 +1,7 @@
 import csv
 from datetime import datetime
 import unittest
-from dashboard_data import Monitor, room_csv
+from dashboard_data import Monitor, room_csv, filter_events
 from main import load_config
 from mqtt_messages import telemetry_message, state_message, alert_message
 
@@ -28,6 +28,21 @@ class DashboardTests(unittest.TestCase):
     def test_csv_empty(self):
         raw = room_csv((1, 505), self.m.devices, {})
         self.assertEqual(len(raw.decode("utf-8-sig").splitlines()), 1)
+
+    def test_event_filters(self):
+        event = dict(floor=1, room=505, severity="WARNING", active=False)
+        events = [event, dict(event, active=True), dict(event, room=504),
+                  dict(event, floor=2), dict(event, severity="CRITICAL")]
+        self.assertEqual(filter_events(events, (1, 505), "WARNING", False), [event])
+        self.assertEqual(filter_events(events, active=True), [events[1]])
+        self.assertEqual(filter_events(events, severity="CRITICAL"), [events[-1]])
+
+    def test_event_order_and_empty(self):
+        event = dict(floor=1, room=505, severity="WARNING", active=True)
+        events = [dict(event, active=False), event]
+        self.assertEqual(filter_events(events), events)
+        self.assertEqual(filter_events(events, (2, 201)), [])
+        self.assertEqual(filter_events([]), [])
 
     def test_history_limit(self):
         for seq in range(1,111):
