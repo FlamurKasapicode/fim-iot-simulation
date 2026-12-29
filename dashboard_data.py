@@ -1,10 +1,12 @@
 """One MQTT observer per dashboard process. All UI reads use a locked snapshot."""
+import csv
+from io import StringIO
 import json
 import math
 import time
 from collections import defaultdict, deque
 from copy import deepcopy
-from datetime import datetime
+from datetime import datetime, timezone
 from threading import RLock
 
 import paho.mqtt.client as mqtt
@@ -115,7 +117,7 @@ class Monitor:
                             if token[0] == key:
                                 del self.active[token]
                     if data["status"] == "OK":
-                        self.history[key].append((stamp,data["value"]))
+                        self.history[key].append((stamp, data["value"], data["unit"]))
                 if kind == "state":
                     if (data["mode"] not in ("AUTO","MANUAL") or type(data["value"]) is not bool
                             or data["status"] not in ("FAULT","OK")
@@ -146,3 +148,26 @@ class Monitor:
             return (status, self.latest.copy(), deepcopy(self.history),
                     [v[1] for v in self.active.values()], list(self.actions),
                     list(self.events), list(self.errors))
+
+
+def room_csv(pair, devices, history):
+    """Export the selected room's chart samples, oldest first."""
+    rows = []
+    for key, (floor, room, kind, channel) in devices.items():
+        if (floor, room) != pair or channel != "telemetry":
+            continue
+        for stamp, value, unit in history.get(key, ()):
+            utc = stamp.astimezone(timezone.utc).isoformat(timespec="microseconds").replace("+00:00", "Z")
+            rows.append((utc, floor, room, key, kind, value, unit))
+
+    def cell(value):
+        if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
+            return "'" + value
+        return value
+
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["timestamp_utc", "floor", "room", "device_id", "device_type", "value", "unit"])
+    for row in sorted(rows, key=lambda r: (r[0], r[3])):
+        writer.writerow(map(cell, row))
+    return output.getvalue().encode("utf-8-sig")

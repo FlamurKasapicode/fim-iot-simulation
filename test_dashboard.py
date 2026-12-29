@@ -1,5 +1,7 @@
+import csv
+from datetime import datetime
 import unittest
-from dashboard_data import Monitor
+from dashboard_data import Monitor, room_csv
 from main import load_config
 from mqtt_messages import telemetry_message, state_message, alert_message
 
@@ -11,6 +13,21 @@ class DashboardTests(unittest.TestCase):
 
     def sample(self, seq):
         self.m.receive(self.topic,telemetry_message("T505","thermometer",1,505,21,"C",seq))
+
+    def test_csv_selected_room(self):
+        stamp = datetime.fromisoformat("2026-12-29T10:00:00+01:00")
+        history = {"T505": [(stamp, 21.5, "°C")], "T504": [(stamp, 18, "°C")]}
+        raw = room_csv((1, 505), self.m.devices, history)
+        rows = list(csv.DictReader(raw.decode("utf-8-sig").splitlines()))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["device_id"], "T505")
+        self.assertEqual(rows[0]["timestamp_utc"], "2026-12-29T09:00:00.000000Z")
+        self.assertEqual(rows[0]["value"], "21.5")
+        self.assertEqual(rows[0]["unit"], "°C")
+
+    def test_csv_empty(self):
+        raw = room_csv((1, 505), self.m.devices, {})
+        self.assertEqual(len(raw.decode("utf-8-sig").splitlines()), 1)
 
     def test_history_limit(self):
         for seq in range(1,111):

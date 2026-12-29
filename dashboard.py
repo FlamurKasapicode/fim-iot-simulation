@@ -5,7 +5,7 @@ from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
-from dashboard_data import Monitor
+from dashboard_data import Monitor, room_csv
 
 st.set_page_config(page_title="FIM | Campus monitoring",layout="wide")
 st.markdown("""<style>.block-container{max-width:1380px;padding-top:3.5rem}
@@ -166,7 +166,16 @@ def render():
                             st.error(str(exc))
                 reason = table_row(d, "reason")["Reason"]
                 st.caption(f'Last command · {d.get("last_command") or "—"} · {reason}')
-        st.subheader("Sensor history")
+        heading, export = st.columns([3, 2])
+        heading.subheader("Sensor history")
+        samples = sum(len(history.get(k, ())) for k in sensors)
+        export.download_button(
+            "Download room CSV", data=room_csv(pair, m.devices, history),
+            file_name=f"floor_{floor}_room_{room}_measurements.csv",
+            mime="text/csv", key=f"csv_{floor}_{room}", on_click="ignore",
+            disabled=not samples, width="stretch",
+        )
+        st.caption(f"{samples} readings · Up to 100 valid measurements per sensor · UTC")
         labels={"thermometer":"Temperature","lightsensor":"Light","airsensor":"CO₂",
                 "occupancysensor":"Occupancy","equipmentsensor":"Equipment temperature"}
         for i,k in enumerate(sensors):
@@ -179,7 +188,7 @@ def render():
                 value=f'{d["value"]:.{precision}f} {unit}' if status[k]=="OK" else status[k]
                 st.markdown(f'**{labels.get(m.devices[k][2],k)} · {k}**　{value}')
                 if history.get(k):
-                    x,y=zip(*history[k])
+                    x,y,_=zip(*history[k])
                     fig=go.Figure(go.Scatter(x=x,y=y,mode="lines+markers",line_color="#09988a",marker_size=4))
                     threshold = {"airsensor":"co2_high","equipmentsensor":"equipment_max"}.get(m.devices[k][2])
                     if threshold:
@@ -189,7 +198,6 @@ def render():
                     fig.update_layout(height=210,margin=dict(t=20,l=5,b=5,r=10),
                                       xaxis_tickformat="%H:%M:%S",yaxis_title=unit)
                     st.plotly_chart(fig,key="chart_"+k,config={"displayModeBar":False})
-        st.caption("Last 100 valid measurements per sensor · UTC")
 
     else:
         for title,rows,fields in [
