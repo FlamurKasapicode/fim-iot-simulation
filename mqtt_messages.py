@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 # Generate the current UTC timestamp
 def get_timestamp():
     return datetime.now(timezone.utc).isoformat(
-        timespec="milliseconds"
+        timespec="microseconds"
     ).replace("+00:00", "Z")
 
 
@@ -38,7 +38,8 @@ def telemetry_message(device_id, device_type, floor, room,
 
 # Create actuator state message
 def state_message(device_id, device_type, floor, room,
-                  value, mode, source, reason):
+                  value, mode, source, reason,
+                  working=True, last_command=None, changed_at=None):
 
     if mode not in ("AUTO", "MANUAL"):
         raise ValueError("Invalid control mode")
@@ -50,6 +51,9 @@ def state_message(device_id, device_type, floor, room,
         "room": room,
         "value": value,
         "mode": mode,
+        "status": "OK" if working else "FAULT",
+        "last_command": last_command,
+        "changed_at": changed_at,
         "source": source,
         "reason": reason,
         "timestamp": get_timestamp()

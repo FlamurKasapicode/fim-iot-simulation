@@ -4,7 +4,7 @@
 def check_value(salla,device_identifier):
     # kthen vleren vetem nese sensori eshte ne rregull
     sensor = salla.get_sensor(device_identifier)
-    if sensor is None or not sensor.is_valid():
+    if sensor is None or not sensor.is_working or not sensor.is_valid():
         return None
     for i in salla.warnings:
         if sensor.emri in i:
@@ -26,10 +26,13 @@ def check_warnings(salla,time,thresholds):
             salla.warnings.append(f"{i.emri} has a fault")
 
 
-def turn(salla,device_identifier,on,reason):
+def turn(salla,device_identifier,on,reason,force=False):
     device = salla.get_actuator(device_identifier)
     if device is None or not device.is_working or device.current_status == on:
         return
+    if device.mode == "MANUAL" and not force:
+        return
+    device.record("SET", "automation", reason)
     if on:
         device.turn_on()
         print (f"AUTO: {device.emri} turned on because {reason}")
@@ -69,7 +72,7 @@ def apply_rules(salla,thresholds):
     for i in salla.warnings:
         if "too hot" in i:
             salla.overheated = True
-            turn(salla,"equipmentswitch",False,"the equipment is too hot")
+            turn(salla,"equipmentswitch",False,"the equipment is too hot",force=True)
 
     # temperatura
     temperature = check_value(salla,"thermometer")

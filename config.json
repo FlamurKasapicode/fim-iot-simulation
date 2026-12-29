@@ -1,5 +1,11 @@
 {
   "building": "FIM",
+  "mqtt": {
+    "enabled": true,
+    "host": "localhost",
+    "port": 1883,
+    "publish_every_steps": 1
+  },
   "simulation": {
     "real_seconds": 1,
     "sim_minutes": 5,

@@ -38,6 +38,7 @@ def apply_scenario(scenario,building,step):
             projector = building.get_room(505).get_actuator("projector")
             projector.current_status = False
             projector.is_working = False
+            projector.record("FAULT", "simulator", "Projector fault")
         if step >= 8:
             salla = building.get_room(201)
             if salla.is_on("equipmentswitch"):

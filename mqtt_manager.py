@@ -26,6 +26,7 @@ class MQTTManager:
         self.port = port
 
         self.connected = Event()
+        self.generation = 0
         self.sequence = defaultdict(int)
         self.commands = Queue(maxsize=200)
 
@@ -36,6 +37,7 @@ class MQTTManager:
         self.client.on_connect = self.on_connect
         self.client.on_disconnect = self.on_disconnect
         self.client.on_message = self.on_message
+        self.client.on_subscribe = self.on_subscribe
 
         self.client.reconnect_delay_set(
             min_delay=1,
@@ -57,6 +59,11 @@ class MQTTManager:
             qos=1
         )
 
+    def on_subscribe(self, client, userdata, mid, reason_codes, properties):
+        if any(code.is_failure for code in reason_codes):
+            print("MQTT command subscription failed")
+            return
+        self.generation += 1
         self.connected.set()
 
     # Handle broker disconnection
@@ -174,7 +181,7 @@ class MQTTManager:
 
     # Publish actuator state
     def publish_state(self, floor, room, device_type,
-                      device_id, value, mode, source, reason):
+                      device_id, value, mode, source, reason, **metadata):
 
         topic = state_topic(
             floor, room, device_type, device_id
@@ -188,7 +195,8 @@ class MQTTManager:
             value,
             mode,
             source,
-            reason
+            reason,
+            **metadata
         )
 
         return self.publish(topic, payload)
