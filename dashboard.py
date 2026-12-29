@@ -5,7 +5,7 @@ from pathlib import Path
 
 import plotly.graph_objects as go
 import streamlit as st
-from dashboard_data import Monitor, room_csv, filter_events
+from dashboard_data import Monitor, room_csv, filter_events, history_entry
 
 st.set_page_config(page_title="FIM | Campus monitoring",layout="wide")
 st.markdown("""<style>.block-container{max-width:1380px;padding-top:3.5rem}
@@ -225,7 +225,8 @@ def render():
         st.caption(f"Showing {len(matching)} of {len(events)} events · newest first")
         if matching:
             fields = "timestamp active severity floor room device_id reason value threshold"
-            st.dataframe([table_row(event, fields) for event in matching], hide_index=True)
+            st.caption("Cleared · The simulator sends no recovery measurement. A dash marks the missing value.")
+            st.dataframe([table_row(history_entry(event), fields) for event in matching], hide_index=True)
         elif events:
             st.info("No events match these filters.")
         else:

@@ -1,7 +1,7 @@
 import csv
 from datetime import datetime
 import unittest
-from dashboard_data import Monitor, room_csv, filter_events
+from dashboard_data import Monitor, room_csv, filter_events, history_entry
 from main import load_config
 from mqtt_messages import telemetry_message, state_message, alert_message
 
@@ -43,6 +43,38 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(filter_events(events), events)
         self.assertEqual(filter_events(events, (2, 201)), [])
         self.assertEqual(filter_events([]), [])
+
+    def test_clear_does_not_display_old_co2_as_recovery(self):
+        topic = "campus/1/505/airsensor/C505/alert"
+        for active in (True, True, False):
+            self.m.receive(topic, alert_message(
+                "C505", "airsensor", 1, 505, "WARNING", "High CO2", 1015.9, 1000, active))
+        snapshot = self.m.snapshot()
+        self.assertEqual(snapshot[3], [])
+        cleared, triggered = snapshot[5]
+        self.assertIsNone(history_entry(cleared)["value"])
+        self.assertEqual(history_entry(cleared)["threshold"], 1000)
+        self.assertEqual(history_entry(triggered)["value"], 1015.9)
+        self.assertEqual(cleared["value"], 1015.9)
+
+    def test_timeout_is_not_a_clear_event(self):
+        self.m.receive(self.topic.replace("telemetry", "alert"),
+                       alert_message("T505", "thermometer", 1, 505, "WARNING", "test", 70, 60, True))
+        key = ("T505", "test")
+        last, event = self.m.active[key]
+        self.m.active[key] = (last - self.m.timeout - 1, event)
+        snapshot = self.m.snapshot()
+        self.assertEqual(snapshot[3], [])
+        self.assertEqual([e["active"] for e in snapshot[5]], [True])
+
+    def test_csv_after_sensor_restart(self):
+        self.sample(10)
+        self.sample(1)
+        history = self.m.snapshot()[2]
+        raw = room_csv((1, 505), self.m.devices, history)
+        rows = list(csv.DictReader(raw.decode("utf-8-sig").splitlines()))
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["device_id"], "T505")
 
     def test_history_limit(self):
         for seq in range(1,111):

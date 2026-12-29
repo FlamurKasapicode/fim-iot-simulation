@@ -181,3 +181,8 @@ def filter_events(events, location=None, severity=None, active=None):
         and (severity is None or event["severity"] == severity)
         and (active is None or event["active"] is active)
     ]
+
+
+def history_entry(event):
+    """A clear message repeats the previous alarm value, not a recovery sample."""
+    return {**event, "value": event["value"] if event["active"] else None}
