@@ -125,3 +125,34 @@ Everything is in config.json: rooms, capacity, devices, starting values and thre
 1. Show config.json and the classes
 2. Run the tests
 3. Run normal, then the other scenarios
+
+## Streamlit dashboard
+
+From the repository root with the virtual environment active and Mosquitto running, install the dependencies and run the dashboard in one terminal.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m unittest -v
+python -m streamlit run dashboard.py --server.address 127.0.0.1
+```
+
+Open the displayed local URL. Start `python main.py normal` in another activated terminal. The broker indicator and simulator freshness are separate. Open **Room & controls** and select **Floor 1 / Room 505**. On SL505 switch to MANUAL, wait for confirmation, choose OFF, then return to AUTO. Confirm the effect in the simulator. Use only one controller at a time. The UI shows confirmed states. A rejected or lost command leaves the displayed state unchanged.
+
+Run `python main.py sensor_failure --demo` and `python main.py equipment_fault --demo` separately. Inspect Alerts & automation for C505, T201, P505 and E201. History is in memory, limited to 100 valid readings per sensor and 100 recent actions and alert transitions. A missing stream goes offline after four expected intervals (minimum five seconds). Stopping a demo also stops all streams. Start a new Streamlit process between independent experiments for a clean history.
+
+The dashboard defaults to config.json. For a different device count set `$env:FIM_CONFIG="configs/devices_40.json"` before launching Streamlit and pass the same file to the simulator with --config. Remove the variable with `Remove-Item Env:FIM_CONFIG` to restore defaults.
+
+### Reading the dashboard
+
+- **Building overview** groups rooms by floor. Occupancy and simulated power totals include rooms with fresh summaries. Power is an estimate in watts.
+- **Room & controls** shows confirmed device states above the charts. Select **Switch to MANUAL**, wait for MANUAL, try OFF and ON, then select **Switch to AUTO**. In AUTO the simulator decides whether the device stays on.
+- **Sensor history** shows up to 100 valid readings per sensor. **Download room CSV** exports that room's buffered readings in chronological order, with UTC timestamps, floor, room, device ID, device type, value and unit. The file can include past readings after the simulator stops.
+- **Alerts & automation** lists active alerts across the building. Room, severity and event filters apply only to the most recent 100 history entries.
+
+### Interpreting alert history
+
+A **Triggered** row records the first alert in an episode. Repeated updates refresh the active alert. A **Cleared** row records the end of that alert. Its value is shown as a dash because the MQTT clear message repeats the previous alarm value. Check the sensor chart for subsequent measurements. A timeout alone does not generate a Cleared event.
+
+### Quick verification
+
+Run `python -m unittest -v` from the repository root. For a live check, start both processes as described above. Confirm that Room 505 reports readings, export its CSV and check that every row belongs to floor 1 and room 505. In alert history, filter by Room 505 and WARNING. Compare Triggered and Cleared events, then reset all three filters. If no events appear, wait for a threshold crossing while the simulator runs.
